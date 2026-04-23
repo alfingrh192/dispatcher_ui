@@ -1,0 +1,241 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Base Reset ───────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: dark;
+  --scan-duration: 4s;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  background-color: #020617;
+  color: #cbd5e1;
+  font-family: 'Barlow', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+}
+
+/* ── Scrollbars ───────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: #0f172a; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* ── CRT Scanline overlay ─────────────────────────────────── */
+.crt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.07) 2px,
+    rgba(0, 0, 0, 0.07) 4px
+  );
+}
+
+/* ── Panel styles ─────────────────────────────────────────── */
+.ops-panel {
+  background: linear-gradient(135deg, #0f172a 0%, #0d1625 100%);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  border-top: 1px solid rgba(100, 116, 139, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03), 0 8px 32px rgba(0,0,0,0.7);
+  position: relative;
+  overflow: hidden;
+}
+
+.ops-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(6, 182, 212, 0.4), transparent);
+}
+
+/* ── PTT Button States ────────────────────────────────────── */
+.ptt-btn {
+  transition: all 0.04s ease-out; /* sub-50ms feel */
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ptt-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.08), transparent 70%);
+  pointer-events: none;
+}
+
+.ptt-idle {
+  background: linear-gradient(180deg, #374151 0%, #1f2937 100%);
+  border: 2px solid #4b5563;
+  color: #9ca3af;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.07);
+}
+
+.ptt-idle:hover {
+  background: linear-gradient(180deg, #4b5563 0%, #374151 100%);
+  border-color: #6b7280;
+  color: #d1d5db;
+}
+
+.ptt-transmit {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+  border: 2px solid #ef4444;
+  color: #ffffff;
+  box-shadow: 0 0 30px rgba(220, 38, 38, 0.7), 0 0 60px rgba(220, 38, 38, 0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+  animation: glowRed 0.8s ease-in-out infinite alternate;
+  transform: scale(0.97);
+}
+
+.ptt-receive {
+  background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+  border: 2px solid #22c55e;
+  color: #ffffff;
+  box-shadow: 0 0 30px rgba(34, 197, 94, 0.6), 0 0 60px rgba(34, 197, 94, 0.3), inset 0 1px 0 rgba(255,255,255,0.15);
+}
+
+/* ── Status indicators ────────────────────────────────────── */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot-online {
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e80;
+}
+
+.status-dot-offline {
+  background: #4b5563;
+}
+
+.status-dot-speaking {
+  background: #f59e0b;
+  box-shadow: 0 0 6px #f59e0b80;
+  animation: pulse 0.8s ease-in-out infinite;
+}
+
+/* ── Alert Banner ─────────────────────────────────────────── */
+.alert-banner {
+  background: linear-gradient(90deg, #7f1d1d, #991b1b);
+  border: 1px solid #dc2626;
+  border-left: 4px solid #ef4444;
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* ── Monospace data readouts ──────────────────────────────── */
+.mono {
+  font-family: 'Share Tech Mono', 'Courier New', monospace;
+  letter-spacing: 0.05em;
+}
+
+/* ── Level meter bars ─────────────────────────────────────── */
+.meter-bar {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 0.04s ease-out; /* matches PTT < 50ms target */
+  background: linear-gradient(90deg, #16a34a, #22c55e, #f59e0b 85%, #dc2626 95%);
+}
+
+/* ── Keyframe definitions ─────────────────────────────────── */
+@keyframes glowRed {
+  from { box-shadow: 0 0 20px rgba(220,38,38,0.7), 0 0 40px rgba(220,38,38,0.4); }
+  to   { box-shadow: 0 0 35px rgba(239,68,68,0.9), 0 0 70px rgba(239,68,68,0.5); }
+}
+
+@keyframes glowGreen {
+  from { box-shadow: 0 0 20px rgba(22,163,74,0.6), 0 0 40px rgba(22,163,74,0.3); }
+  to   { box-shadow: 0 0 35px rgba(34,197,94,0.8), 0 0 70px rgba(34,197,94,0.4); }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+@keyframes scanLine {
+  0%   { transform: translateY(-100%); opacity: 0.05; }
+  50%  { opacity: 0.12; }
+  100% { transform: translateY(100vh); opacity: 0.05; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.7; transform: scale(0.9); }
+}
+
+/* ── Waveform canvas ──────────────────────────────────────── */
+.waveform-canvas {
+  image-rendering: crisp-edges;
+  display: block;
+}
+
+/* ── Corner notch decoration ──────────────────────────────── */
+.corner-notch {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: rgba(6, 182, 212, 0.3);
+  border-style: solid;
+}
+.corner-notch.tl { top: 0; left: 0; border-width: 1px 0 0 1px; }
+.corner-notch.tr { top: 0; right: 0; border-width: 1px 1px 0 0; }
+.corner-notch.bl { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
+.corner-notch.br { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+
+/* ── Divider with label ───────────────────────────────────── */
+.section-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+/* ── LiveKit override – hide default UI ───────────────────── */
+[data-lk-theme] { display: none !important; }
