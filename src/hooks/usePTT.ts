@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalParticipant } from '@livekit/components-react';
 import type { PTTState } from '../types';
+import { useAppStore } from '../stores/useAppStore';
 
 interface UsePTTOptions {
   /** Keyboard key to trigger PTT. Defaults to Space. */
@@ -25,6 +26,10 @@ interface UsePTTReturn {
   };
 }
 
+interface UsePTTOptions {
+  onStateChange?: (state: PTTState) => void;
+}
+
 /**
  * Mission-Critical PTT Hook
  * Targets < 50ms visual feedback by using synchronous state updates
@@ -34,7 +39,8 @@ export function usePTT(options: UsePTTOptions = {}): UsePTTReturn {
   const { hotkey = ' ', debouncePressMs = 80, onStateChange } = options;
   const { localParticipant } = useLocalParticipant();
 
-  const [pttState, setPTTState] = useState<PTTState>('idle');
+  const pttState = useAppStore(state => state.pttState);
+  const setPTTState = useAppStore(state => state.setPttState);
   const transmittingRef = useRef(false);   // synchronous flag, no re-render lag
   const keyDownRef = useRef(false);        // prevent key-repeat
   const pointerDownRef = useRef(false);    // track pointer hold

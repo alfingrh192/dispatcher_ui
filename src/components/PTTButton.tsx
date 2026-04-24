@@ -1,7 +1,5 @@
 import clsx from 'clsx';
 import { usePTT } from '../hooks/usePTT';
-import { useAudioLevel } from '../hooks/useAudioLevel';
-import { AudioVisualizer } from './AudioVisualizer';
 import type { PTTState } from '../types';
 
 interface PTTButtonProps {
@@ -28,55 +26,14 @@ const ICON_PATHS: Record<PTTState, string> = {
 };
 
 export function PTTButton({ onStateChange, disabled = false }: PTTButtonProps) {
-  const { pttState, buttonHandlers, isMuted } = usePTT({ onStateChange });
-  const { level, waveformData, frequencyData } = useAudioLevel(pttState === 'transmitting');
+  // Hanya mengambil state dan handler dari hook PTT
+  const { pttState, buttonHandlers } = usePTT({ onStateChange });
 
   const isTransmitting = pttState === 'transmitting';
   const isReceiving = pttState === 'receiving';
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      {/* ── Waveform Visualizer ───────────────────── */}
-      <div className="ops-panel rounded-lg overflow-hidden w-full">
-        <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800/60">
-          <span className="section-label">Mic Monitor</span>
-          <div className="flex items-center gap-2">
-            {isMuted && (
-              <span className="mono text-[9px] text-amber-500 tracking-widest">MUTED</span>
-            )}
-            <div className={clsx(
-              'w-1.5 h-1.5 rounded-full',
-              isTransmitting ? 'bg-red-400 animate-pulse' : 'bg-slate-600'
-            )} />
-          </div>
-        </div>
-        <div className="p-2">
-          <AudioVisualizer
-            waveformData={waveformData}
-            frequencyData={frequencyData}
-            level={level}
-            pttState={pttState}
-            width={280}
-            height={56}
-          />
-        </div>
-        {/* Level readout */}
-        <div className="px-3 pb-2 flex justify-between items-center">
-          <span className="section-label">INPUT LEVEL</span>
-          <div className="flex items-center gap-2">
-            <div className="w-32 h-1.5 meter-bar rounded">
-              <div
-                className="meter-fill"
-                style={{ width: `${Math.min(100, level * 110)}%` }}
-              />
-            </div>
-            <span className="mono text-[10px] text-slate-500 w-6 text-right">
-              {Math.round(level * 100)}
-            </span>
-          </div>
-        </div>
-      </div>
-
+    <div className="flex flex-col items-center gap-6 mt-8">
       {/* ── Main PTT Button ───────────────────────── */}
       <div className="relative">
         {/* Outer glow ring when active */}
@@ -93,16 +50,16 @@ export function PTTButton({ onStateChange, disabled = false }: PTTButtonProps) {
           aria-label={PTT_LABELS[pttState]}
           aria-pressed={isTransmitting}
           className={clsx(
-            'ptt-btn rounded-full select-none outline-none',
-            'w-40 h-40',
+            'ptt-btn rounded-full select-none outline-none relative z-10',
+            'w-40 h-40', // Ukuran asli tombol raksasa
             'flex flex-col items-center justify-center gap-2',
-            isTransmitting && 'ptt-transmit',
-            isReceiving && 'ptt-receive',
-            !isTransmitting && !isReceiving && 'ptt-idle',
+            isTransmitting && 'ptt-transmit border-red-500 bg-red-500/10 shadow-[inset_0_0_20px_rgba(239,68,68,0.2)]',
+            isReceiving && 'ptt-receive border-green-500 bg-green-500/10 shadow-[inset_0_0_20px_rgba(34,197,94,0.2)]',
+            !isTransmitting && !isReceiving && 'ptt-idle border-slate-700 bg-slate-800/50 hover:bg-slate-800 hover:border-slate-500',
             disabled && 'opacity-40 cursor-not-allowed pointer-events-none'
           )}
         >
-          {/* Corner notches on square wrapper */}
+          {/* Ikon Tengah */}
           <svg
             className={clsx(
               'w-10 h-10 transition-all duration-75',
@@ -120,7 +77,7 @@ export function PTTButton({ onStateChange, disabled = false }: PTTButtonProps) {
 
           <div className="text-center leading-tight">
             <div className={clsx(
-              'font-display font-bold tracking-widest text-[11px] uppercase',
+              'font-display font-bold tracking-widest text-[11px] uppercase transition-colors',
               isTransmitting && 'text-white',
               isReceiving && 'text-white',
               !isTransmitting && !isReceiving && 'text-slate-400'
@@ -132,44 +89,45 @@ export function PTTButton({ onStateChange, disabled = false }: PTTButtonProps) {
           {/* Transmit pulse rings */}
           {isTransmitting && (
             <>
-              <div className="absolute inset-[-8px] rounded-full border border-red-500/40 animate-ping" />
-              <div className="absolute inset-[-16px] rounded-full border border-red-500/20 animate-ping" style={{ animationDelay: '0.15s' }} />
+              <div className="absolute inset-[-8px] rounded-full border border-red-500/40 animate-ping pointer-events-none" />
+              <div className="absolute inset-[-16px] rounded-full border border-red-500/20 animate-ping pointer-events-none" style={{ animationDelay: '0.15s' }} />
             </>
           )}
         </button>
       </div>
 
-      {/* Sub-label */}
-      <div className="text-center">
+      {/* ── Sub-label & Status Badges ──────────────── */}
+      <div className="flex flex-col items-center gap-4">
+        {/* Sub-label */}
         <p className={clsx(
-          'mono text-[10px] tracking-wider transition-all duration-100',
+          'mono text-[10px] tracking-wider transition-all duration-100 uppercase',
           isTransmitting && 'text-red-400 animate-pulse',
           isReceiving && 'text-green-400',
           !isTransmitting && !isReceiving && 'text-slate-600'
         )}>
           {PTT_SUBLABELS[pttState]}
         </p>
-      </div>
 
-      {/* TX/RX status badges */}
-      <div className="flex gap-3">
-        <div className={clsx(
-          'flex items-center gap-1.5 px-3 py-1 rounded border',
-          isTransmitting
-            ? 'border-red-600 bg-red-950/50 text-red-400'
-            : 'border-slate-700 bg-slate-900/50 text-slate-600'
-        )}>
-          <div className={clsx('w-1.5 h-1.5 rounded-full', isTransmitting ? 'bg-red-400 animate-pulse' : 'bg-slate-600')} />
-          <span className="mono text-[10px] font-bold tracking-widest">TX</span>
-        </div>
-        <div className={clsx(
-          'flex items-center gap-1.5 px-3 py-1 rounded border',
-          isReceiving
-            ? 'border-green-600 bg-green-950/50 text-green-400'
-            : 'border-slate-700 bg-slate-900/50 text-slate-600'
-        )}>
-          <div className={clsx('w-1.5 h-1.5 rounded-full', isReceiving ? 'bg-green-400 animate-pulse' : 'bg-slate-600')} />
-          <span className="mono text-[10px] font-bold tracking-widest">RX</span>
+        {/* TX/RX status badges */}
+        <div className="flex gap-3">
+          <div className={clsx(
+            'flex items-center gap-1.5 px-3 py-1 rounded border transition-colors',
+            isTransmitting
+              ? 'border-red-600 bg-red-950/50 text-red-400'
+              : 'border-slate-800 bg-slate-900/50 text-slate-600'
+          )}>
+            <div className={clsx('w-1.5 h-1.5 rounded-full', isTransmitting ? 'bg-red-400 animate-pulse' : 'bg-slate-700')} />
+            <span className="mono text-[10px] font-bold tracking-widest">TX</span>
+          </div>
+          <div className={clsx(
+            'flex items-center gap-1.5 px-3 py-1 rounded border transition-colors',
+            isReceiving
+              ? 'border-green-600 bg-green-950/50 text-green-400'
+              : 'border-slate-800 bg-slate-900/50 text-slate-600'
+          )}>
+            <div className={clsx('w-1.5 h-1.5 rounded-full', isReceiving ? 'bg-green-400 animate-pulse' : 'bg-slate-700')} />
+            <span className="mono text-[10px] font-bold tracking-widest">RX</span>
+          </div>
         </div>
       </div>
     </div>
